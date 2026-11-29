@@ -23,6 +23,5 @@ openxr/extensions/hand_tracking=true
 openxr/extensions/hand_interaction_profile=true
 openxr/extensions/hand_tracking_unobstructed_data_source=true
 openxr/reference_space=2
-
-[xr]
 shaders/enabled=true
+
