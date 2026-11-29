@@ -186,6 +186,16 @@ func _build_hand_visual(side: String, glow: Color) -> void:
 		joint.material_override = joint_material
 		root.add_child(joint)
 		joint_nodes.append(joint)
+	var palm_mesh := MeshInstance3D.new()
+	var palm_shape := SphereMesh.new()
+	palm_shape.radius = 0.5
+	palm_shape.height = 1.0
+	palm_shape.radial_segments = 16
+	palm_shape.rings = 8
+	palm_mesh.mesh = palm_shape
+	palm_mesh.scale = Vector3(0.12, 0.045, 0.15)
+	palm_mesh.material_override = _material(Color(glow.r, glow.g, glow.b, 0.32), glow, 1.5)
+	root.add_child(palm_mesh)
 	var bone_nodes: Array[MeshInstance3D] = []
 	var bone_material := _material(glow.darkened(0.18), glow, 1.2)
 	for pair in HAND_BONES:
@@ -199,7 +209,7 @@ func _build_hand_visual(side: String, glow: Color) -> void:
 		bone.material_override = bone_material
 		root.add_child(bone)
 		bone_nodes.append(bone)
-	hand_visuals[side] = {"root": root, "joints": joint_nodes, "bones": bone_nodes}
+	hand_visuals[side] = {"root": root, "joints": joint_nodes, "bones": bone_nodes, "palm": palm_mesh}
 
 func _process(delta: float) -> void:
 	_update_hand("left", delta)
@@ -245,6 +255,9 @@ func _update_hand(side: String, delta: float) -> void:
 		var radius := tracker.get_hand_joint_radius(j)
 		var size := clampf(radius * 1.45, 0.006, 0.022)
 		joint_nodes[j].scale = Vector3.ONE * size / 0.012
+	var palm_mesh: MeshInstance3D = visual["palm"]
+	palm_mesh.transform = tracker.get_hand_joint_transform(0)
+	palm_mesh.scale = Vector3(0.12, 0.045, 0.15)
 	var bone_nodes: Array = visual["bones"]
 	for i in range(HAND_BONES.size()):
 		var a: Vector3 = positions[HAND_BONES[i][0]]
