@@ -44,10 +44,12 @@ func _ready() -> void:
 
 func _setup_xr() -> void:
 	xr_interface = XRServer.find_interface("OpenXR")
-	if xr_interface and xr_interface.is_initialized():
-		get_viewport().use_xr = true
-		return
-	if xr_interface and xr_interface.initialize():
+	var xr_ready := false
+	if xr_interface:
+		xr_ready = xr_interface.is_initialized()
+		if not xr_ready:
+			xr_ready = xr_interface.initialize()
+	if xr_ready:
 		get_viewport().use_xr = true
 		status_line = "OPENXR READY • HAND TRACKING"
 	else:
@@ -221,7 +223,7 @@ func _process(delta: float) -> void:
 	_refresh_hud()
 
 func _update_hand(side: String, delta: float) -> void:
-	var tracker: XRHandTracker = XRServer.get_tracker("/user/hand_tracker/" + side)
+	var tracker := XRServer.get_tracker("/user/hand_tracker/" + side) as XRHandTracker
 	if side == "left":
 		left_tracker = tracker
 	else:
@@ -252,7 +254,7 @@ func _update_hand(side: String, delta: float) -> void:
 		bone.position = (a + b) * 0.5
 		if direction.length() > 0.0001:
 			bone.quaternion = Quaternion(Vector3.UP, direction.normalized())
-			bone.scale = Vector3.ONE * Vector3(1.0, direction.length(), 1.0)
+			bone.scale = Vector3(1.0, direction.length(), 1.0)
 	var palm_y := positions[0].y
 	if round_state == "countdown" and pump_cooldown <= 0.0:
 		if absf(palm_y - previous_palm_y[side]) > 0.075:
