@@ -1,5 +1,5 @@
 (() => {
-const video=document.getElementById('hand-video'), canvas=document.getElementById('hand-canvas'), ctx=canvas.getContext('2d');
+const gameFrame=document.getElementById('game-bridge');\nconst joinVr=document.getElementById('join-vr-room'), computerVr=document.getElementById('vr-computer'), roomVr=document.getElementById('vr-room');\njoinVr.addEventListener('click',()=>{try{const w=gameFrame.contentWindow;w.document.querySelector('#room-code').value=roomVr.value.trim().toUpperCase();w.joinGame();roundStatus.textContent='Connecting to online room…'}catch(e){roundStatus.textContent='Game is still loading — try again in a moment.'}});\ncomputerVr.addEventListener('click',()=>{try{gameFrame.contentWindow.setMode('computer');roundStatus.textContent='Computer match selected'}catch(e){roundStatus.textContent='Game is still loading — try again in a moment.'}});\nconst video=document.getElementById('hand-video'), canvas=document.getElementById('hand-canvas'), ctx=canvas.getContext('2d');
 const statusEl=document.getElementById('status'), countEl=document.getElementById('count'), gestureEl=document.getElementById('gesture'), detailEl=document.getElementById('detail'), startBtn=document.getElementById('start-camera'), roundBtn=document.getElementById('start-round'), stopBtn=document.getElementById('stop-camera'), roundStatus=document.getElementById('round-status');
 let stream=null, tracker=null, camera=null, latest=null, running=false, busy=false, lastY=null, pumps=0, lastPump=0;
 const tips=[8,12,16,20], pips=[6,10,14,18];
@@ -44,7 +44,7 @@ async function start(){
 }
 function wait(ms){return new Promise(r=>setTimeout(r,ms))}
 async function play(move){
- if(typeof window.makeMove==='function'){window.makeMove(move);return}
+ try{const w=gameFrame.contentWindow;if(typeof w.makeMove==='function'){w.makeMove(move);return}}catch(e){}
  // Main game script exposes makeMove as a global function on the home page.
  roundStatus.textContent='Open the main game page to submit this move.';
 }
