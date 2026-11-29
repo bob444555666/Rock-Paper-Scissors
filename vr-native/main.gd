@@ -194,7 +194,9 @@ func _build_hand_visual(side: String, glow: Color) -> void:
 	palm_shape.rings = 8
 	palm_mesh.mesh = palm_shape
 	palm_mesh.scale = Vector3(0.12, 0.045, 0.15)
-	palm_mesh.material_override = _material(Color(glow.r, glow.g, glow.b, 0.32), glow, 1.5)
+	var palm_material := _material(Color(glow.r, glow.g, glow.b, 0.32), glow, 1.5)
+	palm_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	palm_mesh.material_override = palm_material
 	root.add_child(palm_mesh)
 	var bone_nodes: Array[MeshInstance3D] = []
 	var bone_material := _material(glow.darkened(0.18), glow, 1.2)
