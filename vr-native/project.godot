@@ -21,3 +21,8 @@ environment/defaults/default_clear_color=Color(0.008, 0.018, 0.035, 1)
 openxr/enabled=true
 openxr/extensions/hand_tracking=true
 openxr/extensions/hand_interaction_profile=true
+openxr/extensions/hand_tracking_unobstructed_data_source=true
+openxr/reference_space=2
+
+[xr]
+shaders/enabled=true
