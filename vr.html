@@ -1,33 +1,15 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VR Hand Arena — Stone Paper Scissors</title>
-<link rel="stylesheet" href="/12-rock-paper-scissors.css?v=16">
-<style>
-:root{color-scheme:dark}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#123e58 0%,#07111e 55%,#03060b 100%);color:#effaff;font-family:system-ui,Arial;display:block;padding:18px;text-align:center}
-.vr-shell{max-width:1000px;margin:auto}.vr-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.vr-top a,.vr-btn{color:#effaff;text-decoration:none;border:1px solid #3dd9e8;background:#102b3b;padding:11px 16px;border-radius:12px;font-weight:800;cursor:pointer}
-h1{font-size:clamp(30px,6vw,58px);letter-spacing:.04em;margin:24px 0 6px;text-shadow:0 0 28px #00c8ff}.sub{color:#9bb9c9}
-.vr-stage{position:relative;margin:22px auto;background:linear-gradient(145deg,#0d2030,#07101c);border:1px solid #28627a;border-radius:24px;overflow:hidden;box-shadow:0 20px 70px #0009;min-height:360px}
-#hand-video{width:100%;height: min(60vh,560px);object-fit:cover;transform:scaleX(-1);display:block;background:radial-gradient(circle,#18384c,#07111d)}
-#hand-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transform:scaleX(-1)}
-.hud{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;padding:20px;background:linear-gradient(180deg,#020812aa,transparent 35%,transparent 65%,#020812bb)}
-#count{font-size:clamp(50px,12vw,110px);font-weight:1000;line-height:1;text-shadow:0 0 30px #00cfff}
-#gesture{font-size:clamp(34px,8vw,72px);font-weight:1000;text-shadow:0 0 25px #00cfff}
-#status{font-weight:800;color:#9ff7ff}.vr-actions{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin:18px}.vr-actions button{font-size:16px}
-.vr-score{display:flex;justify-content:center;gap:24px;flex-wrap:wrap;color:#bdefff}.vr-help{max-width:760px;margin:22px auto;color:#a9c4d3;line-height:1.6;text-align:left;background:#0b1a28;border:1px solid #21485c;border-radius:16px;padding:18px}
-@media(max-width:600px){body{padding:10px}.vr-stage{min-height:300px}#hand-video{height:55vh}}
-</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="refresh" content="0;url=/vr-downloade/">
+<title>Stone Paper Scissors VR</title>
+<script>location.replace("/vr-downloade/");</script>
 </head>
-<body><main class="vr-shell">
-<div class="vr-top"><a href="/">← Back to the game</a><span>✊ ✋ ✌️ &nbsp; VR HAND ARENA</span></div>
-<h1>HAND ARENA</h1><p class="sub">Raise your hand. Pump it up and down. Throw your move on 1.</p>
-<div class="vr-stage"><video id="hand-video" autoplay playsinline muted></video><canvas id="hand-canvas"></canvas><div class="hud"><div><div id="status">Ready to connect your camera</div><div id="count">—</div></div><div><div id="gesture">SHOW YOUR HAND</div><div id="detail">Your hand will be tracked live</div></div></div></div>
-<iframe id="game-bridge" src="/" title="Game connection" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0" aria-hidden="true"></iframe><div class="vr-actions"><input id="vr-room" placeholder="Online room code" maxlength="10" style="padding:12px;border-radius:10px;background:#071522;color:white;border:1px solid #3dd9e8;text-transform:uppercase"><button class="vr-btn" id="join-vr-room">Join online room</button><button class="vr-btn" id="vr-computer">Play computer</button><button class="vr-btn" id="start-camera">Enable hand tracking</button><button class="vr-btn" id="start-round" disabled>Start round</button><button class="vr-btn" id="stop-camera">Stop camera</button></div>
-<div class="vr-score"><span id="round-status">No round in progress</span><span>Camera stays on this device</span></div>
-<section class="vr-help"><b>How to play</b><ol><li>Choose Play computer, or enter a room code and choose Join online room. Log in on the main game first.</li><li>Allow camera access and hold one hand in view.</li><li>Press Start round, then pump your hand up and down during the 3-2-1 countdown.</li><li>On “SHOW!”, make a fist for Rock, open your hand for Paper, or extend two fingers for Scissors.</li><li>The detected move is sent into your normal Rock Paper Scissors match.</li></ol><p><b>VR note:</b> On a Meta Quest browser, camera access and hand tracking depend on the browser's WebXR/camera permissions. If the headset does not expose its hand-tracking data to web pages, use the headset's supported hand-tracking browser features or play this page on a device with a camera.</p></section>
-</main>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
-<script src="/vr-hand-arena.js?v=1"></script>
-</body></html>
+<body style="background:#07111e;color:#effaff;font-family:system-ui;text-align:center;padding:40px">
+<h1>Stone Paper Scissors VR</h1>
+<p>Opening the native immersive VR download page…</p>
+<p><a href="/vr-downloade/" style="color:#70eaff">Continue to the VR download page</a></p>
+</body>
+</html>
