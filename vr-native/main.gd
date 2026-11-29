@@ -59,7 +59,7 @@ func _setup_xr() -> void:
 	add_child(xr_origin)
 	head_camera = XRCamera3D.new()
 	head_camera.name = "XRCamera3D"
-	head_camera.position = Vector3(0, 1.65, 0)
+	head_camera.position = Vector3(0, 1.65, 0) if not xr_ready else Vector3.ZERO
 	head_camera.current = true
 	xr_origin.add_child(head_camera)
 
@@ -83,7 +83,7 @@ func _build_world() -> void:
 	var floor_mesh := PlaneMesh.new()
 	floor_mesh.size = Vector2(30, 30)
 	floor.mesh = floor_mesh
-	floor.position.y = -1.18
+	floor.position.y = 0.0
 	floor.material_override = _material(Color(0.012, 0.035, 0.058), Color(0.0, 0.20, 0.34), 0.22)
 	add_child(floor)
 
@@ -95,7 +95,7 @@ func _build_world() -> void:
 		ring_mesh.rings = 8
 		ring_mesh.ring_segments = 72
 		ring.mesh = ring_mesh
-		ring.position = Vector3(0, -1.08 + float(i) * 0.012, -2.0)
+		ring.position = Vector3(0, 0.10 + float(i) * 0.012, -2.0)
 		ring.material_override = _material(Color(0.03, 0.32, 0.48), Color(0.0, 0.72, 1.0), 2.0 - float(i) * 0.35)
 		add_child(ring)
 
@@ -106,7 +106,7 @@ func _build_world() -> void:
 	pad_mesh.height = 0.12
 	pad_mesh.radial_segments = 64
 	center_pad.mesh = pad_mesh
-	center_pad.position = Vector3(0, -1.05, -2.0)
+	center_pad.position = Vector3(0, 0.06, -2.0)
 	center_pad.material_override = _material(Color(0.018, 0.07, 0.11), Color(0.0, 0.25, 0.42), 0.7)
 	add_child(center_pad)
 
@@ -116,7 +116,7 @@ func _build_world() -> void:
 func _build_opponent() -> void:
 	var bot := Node3D.new()
 	bot.name = "ArenaOpponent"
-	bot.position = Vector3(0, -0.35, -3.0)
+	bot.position = Vector3(0, 0.12, -3.0)
 	add_child(bot)
 	_add_sphere(bot, Vector3(0, 1.55, 0), Vector3(0.43, 0.43, 0.43), Color(0.08, 0.28, 0.42), Color(0.0, 0.75, 1.0), 1.1)
 	_add_capsule(bot, Vector3(0, 0.72, 0), 0.43, 0.72, Color(0.035, 0.13, 0.21), Color(0.0, 0.55, 0.85))
@@ -142,7 +142,7 @@ func _build_arena_lights() -> void:
 		mesh.bottom_radius = 0.09
 		mesh.height = 2.2
 		pillar.mesh = mesh
-		pillar.position = Vector3(cos(angle) * 4.0, -0.05, -2.0 + sin(angle) * 4.0)
+		pillar.position = Vector3(cos(angle) * 4.0, 1.1, -2.0 + sin(angle) * 4.0)
 		pillar.material_override = _material(Color(0.04, 0.22, 0.31), Color(0.0, 0.55, 0.85), 1.4)
 		add_child(pillar)
 
@@ -191,8 +191,8 @@ func _build_hand_visual(side: String, glow: Color) -> void:
 	for pair in HAND_BONES:
 		var bone := MeshInstance3D.new()
 		var cylinder := CylinderMesh.new()
-		cylinder.top_radius = 0.009
-		cylinder.bottom_radius = 0.013
+		cylinder.top_radius = 0.014
+		cylinder.bottom_radius = 0.018
 		cylinder.height = 1.0
 		cylinder.radial_segments = 7
 		bone.mesh = cylinder
