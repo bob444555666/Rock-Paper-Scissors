@@ -1,0 +1,52 @@
+name: Build Stone Paper Scissors VR APK
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "vr-native/**"
+      - ".github/workflows/build-vr-apk.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-quest-apk:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.6
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Import Godot project
+        working-directory: vr-native
+        run: godot --headless --editor --path . --quit
+
+      - name: Export Quest Android APK
+        working-directory: vr-native
+        run: |
+          mkdir -p ../build
+          godot --headless --path . --export-debug "Android" ../build/StonePaperScissorsVR.apk
+          test -s ../build/StonePaperScissorsVR.apk
+
+      - name: Upload APK build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: StonePaperScissorsVR-APK
+          path: build/StonePaperScissorsVR.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish latest APK download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: vr-latest
+          name: Stone Paper Scissors VR — Latest APK
+          target_commitish: ${{ github.sha }}
+          files: build/StonePaperScissorsVR.apk
+          overwrite_files: true
+          make_latest: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
