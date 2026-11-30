@@ -93,10 +93,10 @@ jobs:
       - name: Install Gradle Android build template
         working-directory: vr-native
         run: |
-          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.6.stable"
-          test -s "$TEMPLATE_DIR/android_source.zip"
-          mkdir -p android/build
-          unzip -oq "$TEMPLATE_DIR/android_source.zip" -d android/build
+          mkdir -p /tmp/godot-android-source android/build
+          curl -fL --retry 3 "https://github.com/godotengine/godot/releases/download/4.6-stable/Godot_v4.6-stable_android_source.zip" -o /tmp/godot-android-source/android_source.zip
+          unzip -oq /tmp/godot-android-source/android_source.zip -d android/build
+          find android/build -maxdepth 5 -name AndroidManifest.xml -print
           test -f android/build/AndroidManifest.xml || test -f android/build/app/src/main/AndroidManifest.xml
 
       - name: Configure Meta Quest immersive Android manifest
