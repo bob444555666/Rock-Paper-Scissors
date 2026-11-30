@@ -66,6 +66,16 @@ jobs:
           export/android/java_sdk_path = "$JAVA_HOME"
           EOF
 
+      - name: Install Godot OpenXR Vendors plugin for Meta Quest
+        run: |
+          curl -fL --retry 3 "https://github.com/GodotVR/godot_openxr_vendors/releases/download/5.2.0-stable/godotopenxrvendorsaddon.zip" -o /tmp/openxr-vendors.zip
+          mkdir -p /tmp/openxr-vendors vr-native/addons
+          unzip -q /tmp/openxr-vendors.zip -d /tmp/openxr-vendors
+          ADDON_DIR="$(find /tmp/openxr-vendors -type d -name godotopenxrvendors -print -quit)"
+          test -n "$ADDON_DIR"
+          cp -a "$ADDON_DIR" vr-native/addons/godotopenxrvendors
+          test -s vr-native/addons/godotopenxrvendors/godotopenxrvendors.gdextension
+
       - name: Import Godot project
         working-directory: vr-native
         run: godot --headless --editor --path . --quit
@@ -74,7 +84,7 @@ jobs:
         working-directory: vr-native
         run: |
           mkdir -p ../build
-          godot --headless --path . --export-debug "Android" ../build/StonePaperScissorsVR.apk
+          godot --headless --path . --install-android-build-template --export-debug "Android" ../build/StonePaperScissorsVR.apk
           test -s ../build/StonePaperScissorsVR.apk
 
       - name: Upload APK build artifact
