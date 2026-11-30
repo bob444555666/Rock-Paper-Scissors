@@ -107,6 +107,10 @@ jobs:
           from pathlib import Path
 
           manifest_path = Path("android/build/AndroidManifest.xml")
+          if not manifest_path.is_file():
+              manifest_path = Path("android/build/app/src/main/AndroidManifest.xml")
+          if not manifest_path.is_file():
+              raise SystemExit("Android manifest not found in extracted Gradle template")
           tree = ET.parse(manifest_path)
           root = tree.getroot()
           android = "{http://schemas.android.com/apk/res/android}"
