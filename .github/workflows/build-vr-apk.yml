@@ -74,7 +74,7 @@ jobs:
           ADDON_DIR="$(find /tmp/openxr-vendors -type d -name godotopenxrvendors -print -quit)"
           test -n "$ADDON_DIR"
           cp -a "$ADDON_DIR" vr-native/addons/godotopenxrvendors
-          test -s vr-native/addons/godotopenxrvendors/godotopenxrvendors.gdextension
+          test -s vr-native/addons/godotopenxrvendors/plugin.gdextension
 
       - name: Import Godot project
         working-directory: vr-native
