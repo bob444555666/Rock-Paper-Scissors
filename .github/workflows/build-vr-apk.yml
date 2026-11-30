@@ -92,10 +92,12 @@ jobs:
 
       - name: Install Gradle Android build template
         working-directory: vr-native
-        timeout-minutes: 5
         run: |
-          godot --headless --editor --path . --install-android-build-template --quit
-          test -f android/build/AndroidManifest.xml
+          TEMPLATE_DIR="$HOME/.local/share/godot/export_templates/4.6.stable"
+          test -s "$TEMPLATE_DIR/android_source.zip"
+          mkdir -p android/build
+          unzip -oq "$TEMPLATE_DIR/android_source.zip" -d android/build
+          test -f android/build/AndroidManifest.xml || test -f android/build/app/src/main/AndroidManifest.xml
 
       - name: Configure Meta Quest immersive Android manifest
         working-directory: vr-native
