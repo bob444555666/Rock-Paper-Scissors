@@ -48,12 +48,40 @@ async function boot(){
 }
 let tab='overview';
 function buildTabs(){
- const items=[['overview','Overview'],['live','Live People'],['appearance','Appearance'],['employees','Employees & Passwords'],['accounts','Accounts'],['server','Server'],['challenges','Challenges'],['tournaments','Tournaments'],['plans','Plans'],['developers','Developer Lab']];
+ const items=[['overview','Overview'],['analytics','Analytics'],['live','Live People'],['appearance','Appearance'],['employees','Employees & Passwords'],['accounts','Accounts'],['server','Server'],['challenges','Challenges'],['tournaments','Tournaments'],['plans','Plans'],['developers','Developer Lab']];
  if(role==='owner')items.push(['site','Site Availability'],['verification','Verification Override'],['firewall','Firewall']);
  $('tabs').innerHTML=items.map(([id,name])=>'<button data-tab="'+id+'" class="'+(tab===id?'active':'')+'">'+name+'</button>').join('');
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;buildTabs();render();});
 }
 async function reload(){panel=await post('/staff/panel');buildTabs();render();}
+async function analytics(){
+ const root=$('workspace');
+ root.innerHTML='<article class="card"><div class="section-title"><div><div class="eyebrow">Owner-only telemetry</div><h2>Website Analytics</h2><p class="muted">Aggregated website, account, game and server activity. Refreshes every second while this tab is open.</p></div><span id="analytics-live" class="tag">CONNECTING</span></div><div class="grid" id="analytics-metrics" style="grid-template-columns:repeat(auto-fit,minmax(155px,1fr))"></div><div class="grid"><article class="card"><h3>Traffic & activity</h3><div id="analytics-traffic" class="table-list">Loading…</div></article><article class="card"><h3>Game activity</h3><div id="analytics-games" class="table-list">Loading…</div></article></div><div class="grid"><article class="card"><h3>Popular routes</h3><div id="analytics-routes" class="table-list">Loading…</div></article><article class="card"><h3>Recent server events</h3><div id="analytics-recent" class="table-list">Loading…</div></article></div><p id="analytics-error" class="msg" role="status"></p></article>';
+ const metric=(label,value,note='')=>'<article class="card"><div class="eyebrow">'+esc(label)+'</div><div style="font-size:32px;font-weight:900;line-height:1.2">'+esc(value)+'</div><small>'+esc(note)+'</small></article>';
+ const refresh=async()=>{
+  try{
+   const d=await post('/staff/analytics');
+   const s=d.summary||{};
+   $('analytics-metrics').innerHTML=[
+    metric('People online now',s.onlineNow??'—','Live presence'),
+    metric('Total accounts',s.accounts??'—','Registered game accounts'),
+    metric('Requests recorded',s.totalRequests??'—','All-time server requests'),
+    metric('Requests · 24 hours',s.requests24h??'—','Last 24 hours'),
+    metric('Requests · 7 days',s.requests7d??'—','Last 7 days'),
+    metric('Unique signed-in accounts',s.uniqueAccounts??'—','Accounts represented in event logs'),
+    metric('Games recorded',s.gamesPlayed??'—','Recorded game events'),
+    metric('Active subscriptions',s.subscriptions??'—','Current plan records')
+   ].join('');
+   $('analytics-traffic').innerHTML='<div class="employee-row"><strong>Requests · last hour</strong><span>'+esc(s.requests1h??0)+'</span></div><div class="employee-row"><strong>Successful responses</strong><span>'+esc(s.successRequests??0)+'</span></div><div class="employee-row"><strong>4xx / 5xx responses</strong><span>'+esc((s.clientErrors??0)+' / '+(s.serverErrors??0))+'</span></div><div class="employee-row"><strong>Last recorded request</strong><small>'+esc(s.lastSeen?new Date(s.lastSeen).toLocaleString():'No data')+'</small></div>';
+   const games=d.games||[];
+   $('analytics-games').innerHTML=games.length?games.map(g=>'<div class="employee-row"><div><strong>'+esc(g.game_mode||'Game')+' · '+esc(g.event_type||'event')+'</strong><small>'+esc(g.result||'No result')+'</small></div><strong>'+esc(g.total)+'</strong></div>').join(''):'No game events have been recorded yet.';
+   $('analytics-routes').innerHTML=(d.routes||[]).length?d.routes.map(r=>'<div class="employee-row"><div><strong>'+esc(r.route||'/')+'</strong><small>'+esc(r.last_seen||'')+'</small></div><strong>'+esc(r.total)+'</strong></div>').join(''):'No route data.';
+   $('analytics-recent').innerHTML=(d.recent||[]).length?d.recent.map(e=>'<div class="employee-row"><div><strong>'+esc(e.event_type)+' · '+esc(e.route||'')+'</strong><small>'+esc(e.occurred_at)+' · HTTP '+esc(e.status_code??'—')+'</small></div></div>').join(''):'No recent events.';
+   $('analytics-live').textContent='● LIVE · '+new Date().toLocaleTimeString();$('analytics-live').style.color='var(--green)';say($('analytics-error'),'');
+  }catch(e){$('analytics-live').textContent='UNAVAILABLE';$('analytics-live').style.color='var(--red)';say($('analytics-error'),'Analytics could not load: '+e.message,true);}
+ };
+ await refresh();liveRefresh=setInterval(refresh,1000);
+}
 async function livePeople(){
  const root=$('workspace');
  root.innerHTML='<article class="card"><div class="section-title"><div><div class="eyebrow">Real-time multiplayer presence</div><h2>Live People</h2><p class="muted">Players currently connected to a multiplayer room. This list refreshes automatically.</p></div><button id="live-refresh" class="secondary">Refresh now</button></div><div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(180px,1fr))"><article class="card"><div class="eyebrow">Online now</div><div id="live-count" style="font-size:42px;font-weight:900;line-height:1.2">—</div><p class="muted">Active multiplayer connections</p></article><article class="card"><div class="eyebrow">Last updated</div><div id="live-updated" style="font-size:18px;font-weight:800">—</div><p class="muted">Automatic refresh every 10 seconds</p></article></div><div class="section-title"><h3>Connected players</h3><span id="live-indicator" class="tag">CONNECTING</span></div><div id="live-list" class="table-list">Loading live players…</div><p id="live-error" class="msg" role="status"></p></article>';
@@ -157,7 +185,7 @@ function render(){
  if(tab==='verification'){verificationOverride();return;}
  if(tab==='firewall'){firewall();return;}
  if(tab==='developers'){developers();return;}
- if(tab==='live'){livePeople();return;}
+ if(tab==='analytics'){analytics();return;}\n if(tab==='live'){livePeople();return;}
  if(tab==='appearance'){appearance();return;}
  if(tab==='overview'){
   root.innerHTML='<div class="grid"><article class="card"><h3>RPS server</h3><p class="status '+(panel.online?'on':'off')+'">'+(panel.online?'● ONLINE':'● OFFLINE')+'</p><p class="muted">Server status and operational controls.</p></article><article class="card"><h3>Administration</h3><p><span class="pill">'+labelRole(role)+'</span></p><p class="muted">You have access to employee management, account administration, server operations, tournaments and memberships.</p></article></div>';return;
