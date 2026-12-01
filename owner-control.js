@@ -48,8 +48,10 @@ async function boot(){
 }
 let tab='overview';
 function buildTabs(){
- const items=[['overview','Overview'],['live','Live People'],['appearance','Appearance'],['employees','Employees & Passwords'],['accounts','Accounts'],['server','Server'],['challenges','Challenges'],['tournaments','Tournaments'],['plans','Plans'],['developers','Developer Lab']];
- if(role==='owner')items.push(['analytics','Analytics'],['site','Site Availability'],['verification','Verification Override'],['firewall','Firewall']);
+ const items=[['overview','Dashboard'],['live','Live People']];
+ if(role==='owner')items.push(['analytics','Analytics']);
+ items.push(['accounts','Players & Accounts'],['appearance','Appearance'],['employees','Employees'],['server','Server'],['challenges','Challenges'],['tournaments','Tournaments'],['plans','Plans'],['developers','Developer Lab']);
+ if(role==='owner')items.push(['site','Site Availability'],['verification','Verification Override'],['firewall','Firewall']);
  $('tabs').innerHTML=items.map(([id,name])=>'<button data-tab="'+id+'" class="'+(tab===id?'active':'')+'">'+name+'</button>').join('');
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;buildTabs();render();});
 }
