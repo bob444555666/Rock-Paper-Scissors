@@ -185,10 +185,23 @@ function render(){
  if(tab==='verification'){verificationOverride();return;}
  if(tab==='firewall'){firewall();return;}
  if(tab==='developers'){developers();return;}
- if(tab==='analytics'){analytics();return;}\n if(tab==='live'){livePeople();return;}
+ if(tab==='analytics'){analytics();return;}
+ if(tab==='live'){livePeople();return;}
  if(tab==='appearance'){appearance();return;}
  if(tab==='overview'){
-  root.innerHTML='<div class="grid"><article class="card"><h3>RPS server</h3><p class="status '+(panel.online?'on':'off')+'">'+(panel.online?'● ONLINE':'● OFFLINE')+'</p><p class="muted">Server status and operational controls.</p></article><article class="card"><h3>Administration</h3><p><span class="pill">'+labelRole(role)+'</span></p><p class="muted">You have access to employee management, account administration, server operations, tournaments and memberships.</p></article></div>';return;
+  root.innerHTML='<div class="gm-heading"><div><div class="eyebrow">COMMAND CENTRE</div><h2>Dashboard Overview</h2><p class="muted">Monitor your Rock Paper Scissors game and player activity.</p></div><span id="gm-updated" class="tag">CONNECTING</span></div><div id="gm-metrics" class="gm-metrics"><article class="card">Loading live metrics…</article></div><div class="gm-middle"><article class="card gm-chart-card"><div class="section-title"><div><h3>Player Activity</h3><p class="muted">Recent server activity and popular routes</p></div><span class="gm-blue">LIVE</span></div><div id="gm-chart" class="gm-chart">Loading activity…</div></article><article class="card gm-platform"><h3>Platform Distribution</h3><p class="muted">Available activity breakdown</p><div id="gm-routes">Loading…</div></article></div><article class="card gm-recent"><h3>Recent Activity</h3><p class="muted">Latest recorded actions across the website.</p><div id="gm-recent">Loading…</div></article><p id="gm-error" class="msg" role="status"></p>';
+  if(role!=='owner'){$('gm-metrics').innerHTML='<article class="card"><h3>RPS server</h3><p class="status '+(panel.online?'on':'off')+'">'+(panel.online?'● ONLINE':'● OFFLINE')+'</p></article>';return;}
+  const metric=(name,value,detail,icon)=>'<article class="card gm-metric"><div class="gm-metric-top"><span>'+name+'</span><span>'+icon+'</span></div><strong>'+esc(value)+'</strong><small>'+detail+'</small></article>';
+  const refresh=async()=>{try{
+   const d=await post('/staff/analytics'),s=d.summary||{},routes=d.routes||[],events=d.recent||[];
+   $('gm-metrics').innerHTML=[metric('Total Players',s.accounts??'—','Registered game accounts','♙'),metric('Active Games',s.onlineNow??'—','Live multiplayer connections','▣'),metric('Total Requests',s.totalRequests??'—','Recorded server requests','↗'),metric('Server Load',s.requests1h??'—','Requests in the last hour','⌁')].join('');
+   const max=Math.max(1,...routes.map(x=>Number(x.total)||0));
+   $('gm-chart').innerHTML=routes.length?'<div class="gm-bars">'+routes.slice(0,7).map((r,i)=>'<div class="gm-bar-col"><div class="gm-bar" style="height:'+Math.max(8,Math.round((Number(r.total)||0)/max*100))+'%"></div><small>'+esc((r.route||'/').slice(0,12))+'</small></div>').join('')+'</div><div class="gm-chart-note">Route activity · counts shown from recorded requests</div>':'<div class="gm-empty">No route activity has been recorded yet.</div>';
+   $('gm-routes').innerHTML=routes.length?routes.slice(0,5).map(r=>'<div class="gm-route"><div><span>'+esc(r.route||'/')+'</span><strong>'+esc(r.total)+'</strong></div><div class="gm-track"><i style="width:'+Math.max(2,Math.round((Number(r.total)||0)/max*100))+'%"></i></div></div>').join(''):'<div class="gm-empty">No route data available.</div>';
+   $('gm-recent').innerHTML=events.length?'<div class="gm-table-wrap"><table class="gm-table"><thead><tr><th>Event</th><th>Route</th><th>Time</th><th>Status</th></tr></thead><tbody>'+events.slice(0,8).map(e=>'<tr><td>'+esc(e.event_type||'Request')+'</td><td>'+esc(e.route||'—')+'</td><td>'+esc(e.occurred_at||'—')+'</td><td><span class="gm-status">'+esc(e.status_code??'—')+'</span></td></tr>').join('')+'</tbody></table></div>':'<div class="gm-empty">No recent activity recorded.</div>';
+   $('gm-updated').textContent='● UPDATED '+new Date().toLocaleTimeString();say($('gm-error'),'');
+  }catch(e){say($('gm-error'),'Dashboard data could not load: '+e.message,true);$('gm-updated').textContent='UNAVAILABLE';}};
+  await refresh();liveRefresh=setInterval(refresh,5000);return;
  }
  if(tab==='server'){
   root.innerHTML='<article class="card"><h2>Server operations</h2><p class="status '+(panel.online?'on':'off')+'">'+(panel.online?'● SERVER ONLINE':'● SERVER OFFLINE')+'</p><button id="server-on" class="good">Turn server on</button><button id="server-off" class="danger">Turn server off</button></article>';
