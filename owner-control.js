@@ -201,7 +201,7 @@ function render(){
    $('gm-recent').innerHTML=events.length?'<div class="gm-table-wrap"><table class="gm-table"><thead><tr><th>Event</th><th>Route</th><th>Time</th><th>Status</th></tr></thead><tbody>'+events.slice(0,8).map(e=>'<tr><td>'+esc(e.event_type||'Request')+'</td><td>'+esc(e.route||'—')+'</td><td>'+esc(e.occurred_at||'—')+'</td><td><span class="gm-status">'+esc(e.status_code??'—')+'</span></td></tr>').join('')+'</tbody></table></div>':'<div class="gm-empty">No recent activity recorded.</div>';
    $('gm-updated').textContent='● UPDATED '+new Date().toLocaleTimeString();say($('gm-error'),'');
   }catch(e){say($('gm-error'),'Dashboard data could not load: '+e.message,true);$('gm-updated').textContent='UNAVAILABLE';}};
-  await refresh();liveRefresh=setInterval(refresh,5000);return;
+  refresh();liveRefresh=setInterval(refresh,5000);return;
  }
  if(tab==='server'){
   root.innerHTML='<article class="card"><h2>Server operations</h2><p class="status '+(panel.online?'on':'off')+'">'+(panel.online?'● SERVER ONLINE':'● SERVER OFFLINE')+'</p><button id="server-on" class="good">Turn server on</button><button id="server-off" class="danger">Turn server off</button></article>';
