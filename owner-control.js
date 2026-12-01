@@ -52,7 +52,7 @@ function buildTabs(){
  if(role==='owner')items.push(['analytics','Analytics']);
  items.push(['accounts','Players & Accounts'],['appearance','Appearance'],['employees','Employees'],['server','Server'],['challenges','Challenges'],['tournaments','Tournaments'],['plans','Plans'],['developers','Developer Lab']);
  if(role==='owner')items.push(['site','Site Availability'],['verification','Verification Override'],['firewall','Firewall']);
- $('tabs').innerHTML=items.map(([id,name])=>'<button data-tab="'+id+'" class="'+(tab===id?'active':'')+'">'+name+'</button>').join('');
+ $('tabs').innerHTML='<div class="nav-section-label">CORE</div>'+items.slice(0,3).map(([id,name])=>'<button data-tab="'+id+'" class="'+(tab===id?'active':'')+'">'+name+'</button>').join('')+'<div class="nav-section-label nav-system-label">SYSTEM</div>'+items.slice(3).map(([id,name])=>'<button data-tab="'+id+'" class="'+(tab===id?'active':'')+'">'+name+'</button>').join('');
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;buildTabs();render();});
 }
 async function reload(){panel=await post('/staff/panel');buildTabs();render();}
