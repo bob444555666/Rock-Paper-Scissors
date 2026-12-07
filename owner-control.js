@@ -50,7 +50,9 @@ let tab='overview';
 function buildTabs(){
  const items=[['overview','Dashboard'],['live','Live People']];
  if(role==='owner')items.push(['analytics','Analytics']);
- items.push(['accounts','Players & Accounts'],['appearance','Appearance'],['employees','Employees'],['server','Server'],['challenges','Challenges'],['tournaments','Tournaments'],['plans','Plans'],['developers','Developer Lab']);
+ items.push(['accounts','Players & Accounts'],['appearance','Appearance']);
+ if(role==='owner')items.push(['discord','Discord Button']);
+ items.push(['employees','Employees'],['server','Server'],['challenges','Challenges'],['tournaments','Tournaments'],['plans','Plans'],['developers','Developer Lab']);
  if(role==='owner')items.push(['site','Site Availability'],['verification','Verification Override'],['firewall','Firewall']);
  $('tabs').innerHTML='<div class="nav-section-label">CORE</div>'+items.slice(0,3).map(([id,name])=>'<button data-tab="'+id+'" class="'+(tab===id?'active':'')+'">'+name+'</button>').join('')+'<div class="nav-section-label nav-system-label">SYSTEM</div>'+items.slice(3).map(([id,name])=>'<button data-tab="'+id+'" class="'+(tab===id?'active':'')+'">'+name+'</button>').join('');
  $('tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{tab=b.dataset.tab;buildTabs();render();});
@@ -118,6 +120,17 @@ function appearance(){
  $('nav-reset').onclick=()=>{$('nav-bg-color').value='#101a30';$('nav-text-color').value='#c7d5ec';update();};
  $('nav-preview').style.background=bg;$('nav-preview').style.color=fg;
 }
+async function discordButtonSettings(){
+ const root=$('workspace');
+ root.innerHTML='<article class="card"><div class="section-title"><div><div class="eyebrow">Public website control</div><h2>Join Discord Button</h2></div><span class="tag">OWNER ONLY</span></div><div id="discord-button-status" class="notice">Loading Discord button settings…</div><label for="discord-invite-url">Discord invite link</label><input id="discord-invite-url" type="url" inputmode="url" placeholder="https://discord.gg/your-invite"><p class="muted">Use a Discord invite URL beginning with discord.gg/ or discord.com/invite/. The button is hidden until you enable it.</p><div class="actions"><button id="discord-button-toggle" class="secondary" disabled>Loading…</button><button id="discord-button-save" class="good" disabled>Save invite link</button></div><p id="discord-button-result" class="msg" role="status"></p></article>';
+ const status=$('discord-button-status'),toggle=$('discord-button-toggle'),save=$('discord-button-save'),input=$('discord-invite-url'),result=$('discord-button-result');
+ let enabled=false,inviteUrl='';
+ const paint=()=>{input.value=inviteUrl;status.innerHTML=enabled?'<strong class="success">● BUTTON VISIBLE</strong><br><span class="muted">Visitors can see the Join Discord button.</span>':'<strong>● BUTTON HIDDEN</strong><br><span class="muted">The Join Discord button is hidden from visitors.</span>';toggle.textContent=enabled?'Turn Button OFF':'Turn Button ON';toggle.className=enabled?'danger':'good';toggle.disabled=false;save.disabled=false;};
+ try{const data=await post('/staff/discord-button',{action:'get'});enabled=data.enabled===true;inviteUrl=data.inviteUrl||'';paint();}
+ catch(e){status.textContent='Could not load Discord settings: '+e.message;status.className='notice error';return;}
+ save.onclick=async()=>{inviteUrl=input.value.trim();try{const data=await post('/staff/discord-button',{action:'set',enabled,inviteUrl});enabled=data.enabled===true;inviteUrl=data.inviteUrl||'';paint();say(result,'Discord invite link saved on the server.');}catch(e){say(result,e.message,true);}};
+ toggle.onclick=async()=>{const next=!enabled,nextUrl=input.value.trim()||inviteUrl;if(next&&!nextUrl){say(result,'Add your Discord invite link before turning the button on.',true);return;}toggle.disabled=true;save.disabled=true;try{const data=await post('/staff/discord-button',{action:'set',enabled:next,inviteUrl:nextUrl});enabled=data.enabled===true;inviteUrl=data.inviteUrl||'';paint();say(result,enabled?'Join Discord is now visible to visitors.':'Join Discord is now hidden from visitors.');}catch(e){say(result,e.message,true);toggle.disabled=false;save.disabled=false;}};
+}
 async function verificationOverride(){
  const root=$('workspace');
  root.innerHTML='<article class="card"><div class="section-title"><div><div class="eyebrow">Owner-only security action</div><h2>Email verification override</h2></div><span class="tag">OWNER ONLY</span></div><div class="notice">This does not disable verification for the public. It verifies one active pending signup after the Owner signs in, reauthenticates, and enters the private BY_PASS_KEY.</div><label for="verify-email">Pending signup email</label><input id="verify-email" type="email" autocomplete="off" placeholder="player@example.com"><label for="verify-key">BY_PASS_KEY</label><input id="verify-key" type="password" autocomplete="off" placeholder="Enter the Cloudflare secret"><button id="verify-submit" class="good">Verify this pending signup</button><p class="muted">The pending signup must still be active and not expired. Every successful override is recorded in the server security audit log. Never share this key or put it in website code.</p><p id="verify-result" class="msg" role="status"></p></article>';
@@ -183,6 +196,7 @@ async function developers(){
 function render(){
  if(liveRefresh){clearInterval(liveRefresh);liveRefresh=null;}
  const root=$('workspace');$('work-msg').textContent='';
+ if(tab==='discord'){discordButtonSettings();return;}
  if(tab==='site'){siteMaintenance();return;}
  if(tab==='verification'){verificationOverride();return;}
  if(tab==='firewall'){firewall();return;}
