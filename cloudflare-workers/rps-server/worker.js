@@ -704,6 +704,12 @@ var index_default = {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...cors(env), "Access-Control-Max-Age": "86400" } });
 
+    if (url.pathname === "/site/discord-button" && request.method === "GET") {
+      const control = env.RPS_ROOM.get(env.RPS_ROOM.idFromName(CONTROL_NAME));
+      const response = await control.fetch("https://control/discord/button-status");
+      return json(env, await response.json());
+    }
+
     if (url.pathname === "/site/status" && request.method === "GET") {
       const control = env.RPS_ROOM.get(env.RPS_ROOM.idFromName(CONTROL_NAME));
       const response = await control.fetch("https://control/maintenance/status");
@@ -1187,6 +1193,26 @@ ${list.map((u) => `<div class="acct"><span>${esc(u.username || "(no username yet
         const out = await ask("/acct/admin-verify-pending", { email, actor: session.sub });
         if (out.ok) console.log("Owner verification override completed", { actor: session.sub, email });
         return json(env, out.data, out.status);
+      }
+      if (act === "discord-button") {
+        if (!isOwner) return deny();
+        const control = env.RPS_ROOM.get(env.RPS_ROOM.idFromName(CONTROL_NAME));
+        const action = String(body.action || "get");
+        if (action === "get") {
+          const response = await control.fetch("https://control/discord/button-status");
+          return json(env, await response.json());
+        }
+        if (action === "set") {
+          const enabled = body.enabled === true;
+          const inviteUrl = String(body.inviteUrl || "").trim().slice(0, 300);
+          if (inviteUrl && !/^https:\/\/(discord\.gg\/[A-Za-z0-9-]+|discord\.com\/invite\/[A-Za-z0-9-]+)\/?$/i.test(inviteUrl)) {
+            return json(env, { error: "Enter a valid Discord invite URL (discord.gg/... or discord.com/invite/...)."}, 400);
+          }
+          if (enabled && !inviteUrl) return json(env, { error: "Add your Discord invite link before turning the button on." }, 400);
+          const response = await control.fetch("https://control/discord/button-set", { method: "POST", body: JSON.stringify({ enabled, inviteUrl }) });
+          return json(env, await response.json(), response.status);
+        }
+        return json(env, { error: "Unknown Discord button action." }, 400);
       }
       if (act === "firewall") {
         if (!isOwner) return deny();
@@ -1890,6 +1916,18 @@ var RPSRoom = class extends DurableObject {
     if (url.pathname === "/firewall/clear-events") {
       await this.ctx.storage.put("fw:events", []);
       return Response.json({ ok: true });
+    }
+    if (url.pathname === "/discord/button-status") {
+      const settings = await this.ctx.storage.get("discordButtonSettings") || { enabled: false, inviteUrl: "" };
+      return Response.json({ enabled: settings.enabled === true, inviteUrl: settings.inviteUrl || "" });
+    }
+    if (url.pathname === "/discord/button-set") {
+      const d = await request.json().catch(() => ({}));
+      const inviteUrl = String(d.inviteUrl || "").trim().slice(0, 300);
+      const enabled = d.enabled === true && !!inviteUrl;
+      const settings = { enabled, inviteUrl, updatedAt: Date.now() };
+      await this.ctx.storage.put("discordButtonSettings", settings);
+      return Response.json({ enabled: settings.enabled, inviteUrl: settings.inviteUrl, updatedAt: settings.updatedAt });
     }
     if (url.pathname === "/maintenance/status") {
       const maintenance = await this.ctx.storage.get("siteMaintenance") || { enabled: false };
