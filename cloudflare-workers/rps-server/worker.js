@@ -1287,8 +1287,8 @@ ${list.map((u) => `<div class="acct"><span>${esc(u.username || "(no username yet
         if (action === "set") {
           const enabled = body.enabled === true;
           const inviteUrl = String(body.inviteUrl || "").trim().slice(0, 300);
-          if (inviteUrl && !/^https:\/\/(discord\.gg\/[A-Za-z0-9-]+|discord\.com\/invite\/[A-Za-z0-9-]+)\/?$/i.test(inviteUrl)) {
-            return json(env, { error: "Enter a valid Discord invite URL (discord.gg/... or discord.com/invite/...)."}, 400);
+          if (inviteUrl && !/^https:\/\/(discord\.gg\/[A-Za-z0-9-]+|discord\.com\/(?:invite\/[A-Za-z0-9-]+|channels\/[0-9]+\/[0-9]+))\/?$/i.test(inviteUrl)) {
+            return json(env, { error: "Enter a valid Discord invite or channel URL."}, 400);
           }
           if (enabled && !inviteUrl) return json(env, { error: "Add your Discord invite link before turning the button on." }, 400);
           const response = await control.fetch("https://control/discord/button-set", { method: "POST", body: JSON.stringify({ enabled, inviteUrl }) });
