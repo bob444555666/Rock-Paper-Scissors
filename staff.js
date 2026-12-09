@@ -28,6 +28,7 @@
 
   const ownerButton = makeButton('rps-owner-portal', '👑 Owner Portal', '/owner-control.html', '#38bdf8');
   const staffButton = makeButton('rps-staff-portal', '🛡️ Staff Portal', '/staff-portal.html', '#a78bfa');
+  const employeeButton = makeButton('rps-become-employee', '💼 Become an Employee', '/employee-apply.html', '#34d399');
 
   async function check() {
     let token = '';
@@ -36,6 +37,7 @@
     if (!token) {
       ownerButton.hidden = true;
       staffButton.hidden = true;
+      employeeButton.hidden = false;
       portalGroup.hidden = true;
       return;
     }
