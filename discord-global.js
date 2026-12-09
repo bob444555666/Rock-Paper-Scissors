@@ -2,7 +2,7 @@
   'use strict';
   const API = 'https://rps-server.heyboernathan.workers.dev/site/discord-button';
   const ID = 'rps-join-discord-button';
-  const validInvite = value => /^https:\/\/(discord\.gg\/[A-Za-z0-9-]+|discord\.com\/invite\/[A-Za-z0-9-]+)\/?$/i.test(String(value || '').trim());
+  const validInvite = value => /^https:\/\/(discord\.gg\/[A-Za-z0-9-]+|discord\.com\/(?:invite\/[A-Za-z0-9-]+|channels\/[0-9]+\/[0-9]+))\/?$/i.test(String(value || '').trim());
   async function mount() {
     try {
       const response = await fetch(API, { method: 'GET', cache: 'no-store', headers: { 'Accept': 'application/json' } });
