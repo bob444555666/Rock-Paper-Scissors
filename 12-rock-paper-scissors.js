@@ -1223,6 +1223,7 @@ function renderProfile() {
   $('#pf-online').textContent = 'Online: ' + line(scores.online)
   $('#pf-computer').textContent = 'Computer: ' + line(scores.computer)
   refreshDeveloperAccount()
+  refreshEmployeeInterviewAvailability()
 }
 
 async function refreshDeveloperAccount() {
@@ -1268,6 +1269,15 @@ async function refreshDeveloperAccount() {
     button.disabled = false
     button.onclick = refreshDeveloperAccount
   }
+}
+
+async function refreshEmployeeInterviewAvailability(){
+ const status=$('#pf-employee-status'),button=$('#pf-employee-action');if(!status||!button)return;
+ button.disabled=true;status.textContent='Checking whether staff interviews are open…';
+ try{const r=await fetch(API+'/employee/settings',{method:'GET',cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'Could not check interview availability.');
+ if(d.enabled){status.textContent='Staff applications are open. Start an interview to apply.';button.textContent='Become an employee · Start interview';button.disabled=!token;button.onclick=()=>{if(token)location.href='/employee-apply.html';};}
+ else{status.textContent='Staff interviews are currently closed by the owner.';button.textContent='Interviews currently closed';button.disabled=true;button.onclick=null;}
+ }catch(e){status.textContent='Interview availability could not be checked. Please try again later.';button.textContent='Check interview availability';button.disabled=false;button.onclick=refreshEmployeeInterviewAvailability;}
 }
 
 function openProfile() {
