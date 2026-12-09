@@ -1118,6 +1118,50 @@ ${list.map((u) => `<div class="acct"><span>${esc(u.username || "(no username yet
       });
       return json(env, await r.json(), r.status);
     }
+    if (url.pathname.startsWith("/employee/") && request.method === "POST") {
+      let body; try { body = await request.json(); } catch { return json(env, { error: "Invalid request." }, 400); }
+      if (!env.RPS_DATABASE) return json(env, { error: "Application storage is unavailable." }, 503);
+      await env.RPS_DATABASE.prepare("CREATE TABLE IF NOT EXISTS employee_applications (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, username TEXT NOT NULL, answers_json TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, reviewed_at TEXT, reviewed_by TEXT)").run();
+      const session = await readSession(env, body.token);
+      if (!session || session.setup) return json(env, { error: "Please log in to your game account first." }, 401);
+      const users = env.RPS_ROOM.get(env.RPS_ROOM.idFromName(USERS_NAME));
+      const ask = async (path, data) => { const r = await users.fetch("https://users" + path, { method: "POST", body: JSON.stringify(data) }); return { status: r.status, data: await r.json() }; };
+      const me = await ask("/acct/exists", { id: session.sub });
+      if (!me.data.ok) return json(env, { error: "Game account not found." }, 401);
+      if (url.pathname === "/employee/submit") {
+        if (body.consent !== true) return json(env, { error: "Please agree to the application data notice." }, 400);
+        const answers = Array.isArray(body.answers) ? body.answers.slice(0, 8).map(x => String(x || "").trim().slice(0, 1200)) : [];
+        if (answers.length < 5 || answers.some(x => !x)) return json(env, { error: "Please complete every interview question." }, 400);
+        const prior = await env.RPS_DATABASE.prepare("SELECT id,status FROM employee_applications WHERE user_id=? AND status='pending'").bind(session.sub).first();
+        if (prior) return json(env, { error: "You already have a pending employee application." }, 409);
+        const id = crypto.randomUUID();
+        await env.RPS_DATABASE.prepare("INSERT INTO employee_applications (id,user_id,username,answers_json,status) VALUES (?,?,?,?, 'pending')").bind(id, session.sub, String(session.name || "Player").slice(0,32), JSON.stringify(answers)).run();
+        return json(env, { ok: true, message: "Your application was sent to the owner for review." });
+      }
+      const roleResult = await ask("/chal/role-get", { id: session.sub });
+      const role = roleResult.data.role || "";
+      if (!["owner","co-owner"].includes(role)) return json(env, { error: "Only the owner can review employee applications." }, 403);
+      const gate = await readSession(env, body.gate);
+      if (!gate || gate.sub !== session.sub || gate.staffGate !== true) return json(env, { error: "Verify your owner password in Owner Control first." }, 401);
+      if (url.pathname === "/employee/list") {
+        const rows = await env.RPS_DATABASE.prepare("SELECT id,username,answers_json,status,created_at FROM employee_applications ORDER BY created_at DESC LIMIT 100").all();
+        return json(env, { applications: (rows.results || []).map(x => ({...x, answers: (()=>{try{return JSON.parse(x.answers_json)}catch{return []}})()})) });
+      }
+      if (url.pathname === "/employee/decision") {
+        const id = String(body.id || "").slice(0,80), decision = String(body.decision || "");
+        if (!id || !["accepted","declined"].includes(decision)) return json(env, { error: "Invalid decision." }, 400);
+        const app = await env.RPS_DATABASE.prepare("SELECT user_id,username,status FROM employee_applications WHERE id=?").bind(id).first();
+        if (!app) return json(env, { error: "Application not found." }, 404);
+        if (app.status !== "pending") return json(env, { error: "This application has already been reviewed." }, 409);
+        if (decision === "accepted") {
+          const assigned = await ask("/chal/role-set", { username: app.username, role: "staff", assignedBy: session.sub });
+          if (assigned.status !== 200) return json(env, assigned.data, assigned.status);
+        }
+        await env.RPS_DATABASE.prepare("UPDATE employee_applications SET status=?,reviewed_at=CURRENT_TIMESTAMP,reviewed_by=? WHERE id=?").bind(decision, session.sub, id).run();
+        return json(env, { ok: true, status: decision });
+      }
+      return json(env, { error: "Unknown employee request." }, 404);
+    }
     if (url.pathname.startsWith("/staff/") && request.method === "POST") {
       const act = url.pathname.slice(7);
       let body;
