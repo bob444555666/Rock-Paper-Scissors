@@ -1128,6 +1128,28 @@ ${list.map((u) => `<div class="acct"><span>${esc(u.username || "(no username yet
       const ask = async (path, data) => { const r = await users.fetch("https://users" + path, { method: "POST", body: JSON.stringify(data) }); return { status: r.status, data: await r.json() }; };
       const me = await ask("/acct/exists", { id: session.sub });
       if (!me.data.ok) return json(env, { error: "Game account not found." }, 401);
+      if (url.pathname === "/employee/interview") {
+        const history = Array.isArray(body.history) ? body.history.slice(-12).map(m => ({ role: m && m.role === "assistant" ? "assistant" : "user", content: String(m && m.content || "").trim().slice(0, 1600) })).filter(m => m.content) : [];
+        const turn = Math.max(0, Math.min(8, Number(body.turn) || 0));
+        const groqKey = String(env.GROQ_API_KEY || "").trim();
+        if (!groqKey) return json(env, { error: "The AI interviewer is temporarily unavailable. Please try again later." }, 503);
+        const system = "You are the friendly, professional hiring interviewer for the Stone Paper Scissors game staff team. Conduct a short, realistic spoken job interview. Ask exactly ONE concise question per response, then listen to the applicant. Be warm, natural, and encouraging, but assess responsibility, fairness, calm conflict handling, helping players, reliability, and availability. Do not promise a job or make hiring decisions. Never ask for passwords, payment details, government ID, or sensitive personal information. The first response should briefly welcome the applicant and ask why they want to help the game community. After each answer, acknowledge one specific point naturally and ask a relevant follow-up question. After around five applicant answers, thank them and say the owner will review the application; do not ask another question. Keep each response under 55 words and sound like a real interviewer.";
+        try {
+          const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+            method: "POST",
+            headers: { "Authorization": "Bearer " + groqKey, "Content-Type": "application/json" },
+            body: JSON.stringify({ model: "llama-3.3-70b-versatile", messages: [{ role: "system", content: system }, ...history], max_tokens: 150, temperature: 0.72 })
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok) return json(env, { error: response.status === 429 ? "The AI interviewer is busy. Please wait a moment and try again." : "The AI interviewer could not respond right now." }, response.status === 429 ? 429 : 502);
+          const reply = String(result.choices && result.choices[0] && result.choices[0].message && result.choices[0].message.content || "").trim().slice(0, 700);
+          if (!reply) return json(env, { error: "The AI interviewer returned an empty response. Please try again." }, 502);
+          return json(env, { reply, turn });
+        } catch (error) {
+          console.log("Employee interview AI error:", String(error && error.message || error));
+          return json(env, { error: "Could not connect to the AI interviewer." }, 502);
+        }
+      }
       if (url.pathname === "/employee/submit") {
         if (body.consent !== true) return json(env, { error: "Please agree to the application data notice." }, 400);
         const answers = Array.isArray(body.answers) ? body.answers.slice(0, 8).map(x => String(x || "").trim().slice(0, 1200)) : [];
