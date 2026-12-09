@@ -52,6 +52,7 @@ function buildTabs(){
  if(role==='owner')items.push(['analytics','Analytics']);
  items.push(['accounts','Players & Accounts'],['appearance','Appearance']);
  if(role==='owner')items.push(['discord','Discord Button']);
+ if(role==='owner')items.push(['interviews','Interviews']);
  items.push(['employees','Employees'],['server','Server'],['challenges','Challenges'],['tournaments','Tournaments'],['plans','Plans'],['developers','Developer Lab']);
  if(role==='owner')items.push(['site','Site Availability'],['verification','Verification Override'],['firewall','Firewall']);
  $('tabs').innerHTML='<div class="nav-section-label">CORE</div>'+items.slice(0,3).map(([id,name])=>'<button data-tab="'+id+'" class="'+(tab===id?'active':'')+'">'+name+'</button>').join('')+'<div class="nav-section-label nav-system-label">SYSTEM</div>'+items.slice(3).map(([id,name])=>'<button data-tab="'+id+'" class="'+(tab===id?'active':'')+'">'+name+'</button>').join('');
@@ -193,10 +194,20 @@ async function developers(){
   $('dev-accounts').querySelectorAll('[data-dev-status]').forEach(b=>b.onclick=async()=>{if(!confirm((b.dataset.devStatus==='approved'?'Approve':'Revoke')+' developer access for this account?'))return;try{await post('/developer/admin',{action:'set-status',accountId:b.dataset.devId,status:b.dataset.devStatus});await developers();say($('work-msg'),'Developer access updated.');}catch(e){say($('work-msg'),e.message,true);}});
  }catch(e){root.innerHTML='<article class="card"><h2>Developer management unavailable</h2><p class="msg error">'+esc(e.message)+'</p></article>';}
 }
+async function interviewSettings(){
+ const root=$('workspace');root.innerHTML='<article class="card"><div class="section-title"><div><div class="eyebrow">Staff recruitment controls</div><h2>Employee Interviews</h2><p class="muted">Control whether players can start new staff interviews from their account profiles.</p></div><span class="tag">OWNER ONLY</span></div><div class="employee-row" style="align-items:center"><div><strong id="interview-setting-title">Loading interview status…</strong><small id="interview-setting-desc">Checking server setting</small></div><label style="display:flex;align-items:center;gap:10px;font-weight:800"><input id="interview-enabled" type="checkbox" style="width:22px;height:22px"> Allow interviews</label></div><p id="interview-setting-msg" class="msg" role="status"></p><div class="actions"><a class="button secondary" href="/employee-applications.html">Review applications</a><button id="interview-save">Save interview setting</button></div><p class="muted">When switched off, players cannot start interviews or submit applications. Existing submitted applications remain available for review.</p></article>';
+ const toggle=$('interview-enabled'),msg=$('interview-setting-msg');
+ try{const d=await post('/employee/settings');toggle.checked=d.enabled===true;$('interview-setting-title').textContent=toggle.checked?'Interviews are OPEN':'Interviews are CLOSED';$('interview-setting-desc').textContent=toggle.checked?'Players can apply from their profiles.':'The profile application button is disabled.';}
+ catch(e){toggle.disabled=true;say(msg,'Could not load interview setting: '+e.message,true);return;}
+ toggle.onchange=()=>{$('interview-setting-title').textContent=toggle.checked?'Interviews will be OPEN':'Interviews will be CLOSED';$('interview-setting-desc').textContent=toggle.checked?'Players will be able to apply from their profiles.':'Players will be blocked from starting or submitting interviews.';};
+ $('interview-save').onclick=async()=>{const b=$('interview-save');b.disabled=true;try{const d=await post('/employee/settings',{enabled:toggle.checked});toggle.checked=d.enabled===true;say(msg,d.enabled?'Interviews enabled. Players can apply from their profiles.':'Interviews disabled. Players are blocked from new interviews and submissions.');$('interview-setting-title').textContent=toggle.checked?'Interviews are OPEN':'Interviews are CLOSED';$('interview-setting-desc').textContent=toggle.checked?'Players can apply from their profiles.':'The profile application button is disabled.';}catch(e){say(msg,e.message,true);}finally{b.disabled=false;}};
+}
+
 function render(){
  if(liveRefresh){clearInterval(liveRefresh);liveRefresh=null;}
  const root=$('workspace');$('work-msg').textContent='';
  if(tab==='discord'){discordButtonSettings();return;}
+ if(tab==='interviews'){interviewSettings();return;}
  if(tab==='site'){siteMaintenance();return;}
  if(tab==='verification'){verificationOverride();return;}
  if(tab==='firewall'){firewall();return;}
