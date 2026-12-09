@@ -5,9 +5,9 @@
 // Network first, then fall back to cached files while offline.
 // Only same-origin GET requests are cached; game APIs and external ads
 // are not intercepted by this cache handler.
-const CACHE = "rps-v38";
+const CACHE = "rps-v39";
 const SHELL = [
-  "/", "/index.html", "/game-lab.html", "/game-lab.css", "/game-lab.js",
+  "/", "/index.html", "/employee-apply.html", "/game-lab.html", "/game-lab.css", "/game-lab.js",
   "/developer-lab.html", "/developer-lab.js", "/developer-live.js",
   "/leaderboard.html", "/privacy.html", "/music.html", "/minigames.html",
   "/competitive-lab.html", "/12-rock-paper-scissors.css", "/site-wide.css",
