@@ -1118,6 +1118,12 @@ ${list.map((u) => `<div class="acct"><span>${esc(u.username || "(no username yet
       });
       return json(env, await r.json(), r.status);
     }
+    if (url.pathname === "/employee/settings" && request.method === "GET") {
+      if (!env.RPS_DATABASE) return json(env, { error: "Application storage is unavailable." }, 503);
+      await env.RPS_DATABASE.prepare("CREATE TABLE IF NOT EXISTS employee_settings (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+      const row = await env.RPS_DATABASE.prepare("SELECT enabled FROM employee_settings WHERE id=1").first();
+      return json(env, { enabled: row ? row.enabled === 1 : true });
+    }
     if (url.pathname.startsWith("/employee/") && request.method === "POST") {
       let body; try { body = await request.json(); } catch { return json(env, { error: "Invalid request." }, 400); }
       if (!env.RPS_DATABASE) return json(env, { error: "Application storage is unavailable." }, 503);
@@ -1128,6 +1134,10 @@ ${list.map((u) => `<div class="acct"><span>${esc(u.username || "(no username yet
       const ask = async (path, data) => { const r = await users.fetch("https://users" + path, { method: "POST", body: JSON.stringify(data) }); return { status: r.status, data: await r.json() }; };
       const me = await ask("/acct/exists", { id: session.sub });
       if (!me.data.ok) return json(env, { error: "Game account not found." }, 401);
+      await env.RPS_DATABASE.prepare("CREATE TABLE IF NOT EXISTS employee_settings (id INTEGER PRIMARY KEY CHECK(id=1), enabled INTEGER NOT NULL DEFAULT 1, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").run();
+      const interviewSetting = await env.RPS_DATABASE.prepare("SELECT enabled FROM employee_settings WHERE id=1").first();
+      const interviewsEnabled = interviewSetting ? interviewSetting.enabled === 1 : true;
+      if (["/employee/interview", "/employee/submit"].includes(url.pathname) && !interviewsEnabled) return json(env, { error: "Staff interviews are currently closed by the owner." }, 403);
       if (url.pathname === "/employee/interview") {
         const history = Array.isArray(body.history) ? body.history.slice(-12).map(m => ({ role: m && m.role === "assistant" ? "assistant" : "user", content: String(m && m.content || "").trim().slice(0, 1600) })).filter(m => m.content) : [];
         const turn = Math.max(0, Math.min(8, Number(body.turn) || 0));
@@ -1165,6 +1175,12 @@ ${list.map((u) => `<div class="acct"><span>${esc(u.username || "(no username yet
       if (!["owner","co-owner"].includes(role)) return json(env, { error: "Only the owner can review employee applications." }, 403);
       const gate = await readSession(env, body.gate);
       if (!gate || gate.sub !== session.sub || gate.staffGate !== true) return json(env, { error: "Verify your owner password in Owner Control first." }, 401);
+      if (url.pathname === "/employee/settings") {
+        if (role !== "owner") return json(env, { error: "Only the owner can change interview availability." }, 403);
+        const enabled = body.enabled === true;
+        await env.RPS_DATABASE.prepare("INSERT INTO employee_settings (id,enabled,updated_at) VALUES (1,?,CURRENT_TIMESTAMP) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,updated_at=CURRENT_TIMESTAMP").bind(enabled ? 1 : 0).run();
+        return json(env, { ok: true, enabled });
+      }
       if (url.pathname === "/employee/list") {
         const rows = await env.RPS_DATABASE.prepare("SELECT id,username,answers_json,status,created_at FROM employee_applications ORDER BY created_at DESC LIMIT 100").all();
         return json(env, { applications: (rows.results || []).map(x => ({...x, answers: (()=>{try{return JSON.parse(x.answers_json)}catch{return []}})()})) });
