@@ -1,0 +1,41 @@
+name: Publish Windows app release
+
+on:
+  workflow_run:
+    workflows: ["Build Windows desktop app"]
+    types: [completed]
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  release:
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download the built Windows app ZIP
+        uses: actions/download-artifact@v4
+        with:
+          name: StonePaperScissors-Windows-x64
+          path: release-files
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          run-id: ${{ github.event.workflow_run.id }}
+
+      - name: Publish ZIP in GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          target_commitish: ${{ github.event.workflow_run.head_sha }}
+          name: Stone Paper Scissors for Windows 1.0.0
+          body: |
+            ## Stone Paper Scissors for Windows
+
+            Download the ZIP below, extract it, and open **StonePaperScissors.exe**.
+
+            This desktop app opens the live Stone Paper Scissors game in its own Windows window, so your online game features remain connected.
+
+            **Requirements:** Windows 10/11 x64 and Microsoft Edge WebView2 Runtime.
+          files: release-files/StonePaperScissors-Windows-x64.zip
+          fail_on_unmatched_files: true
+          make_latest: true
